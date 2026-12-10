@@ -3,16 +3,22 @@ title: "The Effects of Education and Income on Opioid Use in Kentucky"
 #subtitle: "A subtitle"
 thanks: "Paper submitted to complete the requirements of ENVSOCTY 4GA3 Applied Spatial Statistics; with additional edits by Antonio Paez for this version."
 author:
-- name: Zahra Akhtar
-  student_number: 400067162
-- name: Anastasiia Kalinina 
-  student_number: 400050085
-- name: Gabriella Morrone
-  student_number: 400085415
-- name: Jillian Walters
-  student_number: 400285085
-- name: Jocelyn Wu
-  student_number: 400051160
+- name: Ava De Maio
+  student_number: 400569938
+- name: Maysa Hasan 
+  student_number: 400547858
+- name: Hailey Hickman
+  student_number: 400499416
+- name: Lara McClelland
+  student_number: 400460848
+- name: Aubrey Noriega
+  student_number: 400515576
+- name: Arya Raol
+  student_number: 400515438
+- name: Olivia Redford
+  student_number: 400471080
+- name: Roxy Tremblay
+  student_number: 400532219
 subject: "ENVSOCTY 4GA3"
 abstract: "This paper reports our analysis of opioid prescriptions in Kentucky, USA, and its relationship with income and education at the level of counties. Data were obtained from the Washington Post database and the US Census."
 keywords: "opioids, education, income, spatial analysis"
