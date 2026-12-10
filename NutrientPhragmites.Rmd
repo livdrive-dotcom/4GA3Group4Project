@@ -1,0 +1,133 @@
+---
+title: "NitrogenPhragmites"
+author: "AvaDeMaio"
+date: "2026-12-10"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+#load packages
+library(isdas)
+library(sf)
+library(tidyverse)
+library(spatstat)
+library(ggplot2)
+library(terra)
+library(tidyterra)
+
+#upload necessary data 
+#you will have to rewrite the paths to your own computer! 
+landcover.tif <- rast("~/Desktop/Applied-Spatial-Statistics-master/FinalProject/LandCover_Great_Lakes_Basin_2440/data/GLB_landcover_complete_v4.tif")
+
+landcover.csv <- read.csv("~/Desktop/Applied-Spatial-Statistics-master/FinalProject/LandCover_Great_Lakes_Basin_2440/data/GLB_landcover_field_data.csv")
+
+#make sure you have the shx, prj, and dbf in folder with it
+all_points <- st_read("~/Desktop/Applied-Spatial-Statistics-master/FinalProject/GLB_landcover_field_points.shp") 
+
+nutrients <- read_csv("~/Desktop/Applied-Spatial-Statistics-master/FinalProject/nutrient_data_2007-2011.csv")
+
+```
+
+```{r}
+box = st_polygon(list(rbind(c(-90,40),c(-75,40),c(-75,50),c(-90,50),c(-90,40))))
+a.owin <- as.owin(box)
+```
+
+```{r}
+#load the necessary Nitrogen data 
+
+#filter nitrogen data points
+nitrogen <- nutrients %>%
+  filter(As == "N")
+
+#plot nitrogen points
+ggplot(data = nitrogen,
+       aes(x = Longitude, y = Latitude, color = Value, size = Value)) +
+  geom_point(alpha = 0.5) +
+  scale_color_distiller(palette = "OrRd",
+                        direction = 1) +
+  coord_equal()
+```
+```{r}
+#filter the phragmites data to only include phragmites 
+phragmites <- all_points %>%
+  filter(phrag_pres == "t")
+
+#make the phragmites into an sf 
+phragmites.sf <- phragmites |>
+  st_as_sf(coords=c("longitude","latitude"),
+           remove=FALSE)
+
+#plot the phragmites data 
+ggplot(data = phragmites.sf,
+       aes(x = longitude, y = latitude, color = phrag_covr, size = phrag_covr)) +
+  geom_point(alpha = 0.5) +
+  scale_color_distiller(palette = "OrRd",
+                        direction = 1) +
+    coord_equal()
+
+#project phragmites info into the landcover tif coordinate system 
+phragmites$longitude <- as.numeric(as.character(phragmites.sf$longitude))
+phragmites$latitude <- as.numeric(as.character(phragmites.sf$latitude))
+
+phragmites_fixed <- phragmites[!is.na(phragmites$longitude) & !is.na(phragmites$latitude),]
+
+#phragmites_sf <- st_as_sf(phragmites_fixed, coords = c("longitude", "latitude"), crs = 4326) may not need this
+phragmites_projected <- st_transform(phragmites_fixed, crs = crs(landcover.tif))
+
+
+#project landcover.csv to landcover.tif (olivias notes) 
+landcover.csv$longitude <- as.numeric(as.character(landcover.csv$longitude))
+landcover.csv$latitude <- as.numeric(as.character(landcover.csv$latitude))
+
+landcover_fixed <- landcover.csv[!is.na(landcover.csv$longitude) & !is.na(landcover.csv$latitude),]
+
+landcover_sf <- st_as_sf(landcover_fixed, coords = c("longitude", "latitude"), crs = 4326)
+landcover_projected <- st_transform(landcover_sf, crs = crs(landcover.tif))
+
+#name landcover types
+levels(landcover.tif) <- data.frame(id = 1:22, 
+                                    landcover = c(
+                                      "Urban",
+                                      "Suburban",
+                                      "Urban Grass",
+                                      "Urban Road",
+                                      "Agriculture",
+                                      "Fallow Field",
+                                      "Orchard",
+                                      "Forest",
+                                      "Pine Plantation",
+                                      "Shrub",
+                                      "Barren",
+                                      "water",
+                                      "Aquatic Bed",
+                                      "Wetland",
+                                      "Schoenoplectus",
+                                      "Typha",
+                                      "Phragmites",
+                                      "Open Peatland",
+                                      "Shrub Peatland",
+                                      "Treed Peatland",
+                                      "Wetland Shrub",
+                                      "Forested Wetland"
+                                    ))
+
+
+#plot it all together 
+ggplot() +
+  geom_spatraster(data = landcover.tif, aes(fill = landcover)) +
+  scale_fill_viridis_d(option = "turbo", na.value = "transparent") +
+  geom_sf(data = phragmites_projected,
+          aes(color = phrag_covr, size = phrag_covr)) +
+  geom_point(alpha = 0.5) +
+  scale_color_distiller(palette = "OrRd",
+                        direction = 1) +
+  coord_sf()
+
+```
+
+
