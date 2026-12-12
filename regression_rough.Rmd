@@ -178,25 +178,6 @@ buffer_zones_eri <- classify(dist_rast_eri, rcl_ont)
 
 ```
 
-```{r}
-pnw_palettes <- list(
-  Starfish = rbind(c('#24492e', '#015b58', '#2c6184', '#59629b', '#89689d', '#ba7999', '#e69b99'),c(7,4,5,3,1,6,2)),
-  Shuksan = rbind(c('#33271e', '#74677e', '#ac8eab', '#d7b1c5', '#ebbdc8', '#f2cec7', '#f8e3d1', '#fefbe9'),c(7,2,4,1,6,3,5,8)),
-  Bay = rbind(c('#00496f', '#0f85a0', '#edd746', '#ed8b00', '#dd4124'),c(4,1,3,5,2)),
-  Winter = rbind(c('#2d2926', '#33454e', '#537380', '#81a9ad', '#ececec'),c(1,4,5,2,3)),
-  Lake = rbind(c('#362904', '#54450f', '#45681e', , '#64a8a8', '#85b6ce', '#cde5f9', '#eef3ff'),c(4,8,7,2,6,1,3,5)),
-  Sunset = rbind(c('#41476b', '#675478', '#9e6374', '#c67b6f', '#de9b71', '#efbc82', '#fbdfa2'),c(3,5,1,7,4,6,2)),
-  Shuksan2 = rbind(c('#5d74a5', '#b0cbe7', '#fef7c7', '#eba07e', '#a8554e'),c(2,4,1,5,3)),
-  Cascades = rbind(c("#2d4030","#516823","#dec000","#e2e260","#677e8e","#88a2b9"),c(4,1,5,2,6,3)),
-  Sailboat = rbind(c('#6e7cb9', '#7bbcd5', '#d0e2af', '#f5db99', '#e89c81', '#d2848d'),c(1,4,6,2,5,3)),
-  Moth = rbind(c('#4a3a3b', '#984136', '#c26a7a', '#ecc0a1', '#f0f0e4'),c(4,1,2,3,5)),
-  Spring = rbind(c('#d8aedd', '#bf9bdd', '#cb74ad', '#e69e9c', '#ffc3a3', '#fbe4c6'),c(1,5,2,4,3,6)),
-  Mushroom = rbind(c('#4f412b', '#865a3c', '#ba783e', '#e69c4c', '#fbcc74', '#fffbda'),c(6,1,4,2,3,5)),
-  Sunset2 = rbind(c('#1d457f', '#61599d', '#c36377', '#eb7f54', '#f2af4a'),c(5,1,2,4,3)),
-  Anemone = rbind(c("#009474" , ,"#72e1e1", "#f1f4ee" ,"#efddcf", "#dcbe9b" ,"#b0986c"),c(3, 5, 1 ,7, 2, 6, 4))
-)
-
-```
 
 ```{r}
 colour_ont <- c('#74677e','#cde5f9','#edd746','#11c2b5', '#ebbdc8', '#4a9152', '#dd4124', '#fffbda')
@@ -226,22 +207,18 @@ writeRaster(buffer_zones_eri,
             overwrite = TRUE)
 ```
 ```{r}
+# Convert to polygon 
 Urban_buffer <- as.polygons(buffer_zones_ont,
                             dissolve = TRUE,
                             na.rm = TRUE)
 ```
 ```{r}
+# make buffer a sf
 Urban_buffer_sf <- st_as_sf(Urban_buffer)
 ```
 
 
 
-```{r}
-class(Urban_buffer_sf)
-```
-```{r}
-head(Urban_buffer_sf)
-```
 ```{r}
 landcover.tif <- rast("/Users/laramcclelland/Downloads/LandCover_Great_Lakes_Basin_2440 2/data/GLB_landcover_complete_v4.tif")
 ```
@@ -259,36 +236,18 @@ nutrients <- read_csv("/Users/laramcclelland/Downloads/4GA3_proj/nutrient_data_2
 ```
 
 ```{r}
-box = st_polygon(list(rbind(c(-90,40),c(-75,40),c(-75,50),c(-90,50),c(-90,40))))
-a.owin <- as.owin(box)
-```
-
-
-```{r}
-#load the necessary Nitrogen data 
-
 #filter nitrogen data points
 nitrogen <- nutrients %>%
   filter(As == "N")
 ```
 ```{r}
+# make the same projection
 nitrogen_proj <- st_transform(nitrogen_sf, crs = st_crs(phragmites.sf))
 ```
 
 
 ```{r}
-nitrogen_variogrm <- gstat::variogram(
-  Value ~ 1,
- data = nitrogen_proj
-)
-plot(nitrogen_variogrm)
-```
-
-
-
-
-```{r}
-#filter the phragmites data to only include phragmites 
+#filter the phragmites data to only include invasive phragmites 
 phragmites <- all_points %>%
   filter(phrag_pres == "t")
 
@@ -299,44 +258,76 @@ phragmites.sf <- phragmites |>
 ```
 
 ```{r}
+# make them same projection
 phragmites.sf <- st_transform(phragmites.sf, crs = st_crs(Urban_buffer_sf) )
 ```
 
 ```{r}
+# interpolate nitrogen using idw with phragmites.sf as target spatial locations
+
 nitrogen_idw<- gstat::idw(
   Value ~ 1,
   locations = nitrogen_proj,
   newdata = phragmites.sf,
   idp = 10
 )
+# add estimates to the phragmites.sf
 phragmites.sf$nitrogen_pred <-nitrogen_idw$var1.pred
 ```
-```{r}
-phragmites.sf$nitrogen_pred <-nitrogen_idw$var1.pred
 
-summary(phragmites.sf$nitrogen_pred) 
-
-```
 ```{r}
-buffer_phrag <- st_join(phragmites.sf,Urban_buffer_sf )
+# Spatial join of buffer to phragmites; st_join is st_intersects by default
+buffer_phrag <- st_join(phragmites.sf, Urban_buffer_sf )
 ```
 
 
-
-
-
-
-
-
-
-
 ```{r}
+# filter na values & convert the buffer into a factor
 model_df <- buffer_phrag %>%
   filter(!is.na(cover), !is.na(nitrogen_pred))%>%
   mutate(cover_cat = factor(cover))
 
 ```
+
+
 ```{r}
-fit_lm <- lm(phrag_covr ~ cover_cat * nitrogen_pred, data = model_df)
+# testing a multiple regression
+fit_lm <- lm(phrag_covr ~ cover_cat + nitrogen_pred, data = model_df)
 summary(fit_lm)
+# not a good fit also no signifigance
+```
+
+```{r} 
+#create spatial weights matrix by extracting the coordinates first
+coords <- st_coordinates(model_df)
+
+WL.listw <- coords |> 
+  as.matrix() |>
+  knearneigh(k = 5) |>
+  knn2nb() |>
+  nb2listw()
+
+#morans test to test spatial indepandance of the residuals
+
+moran.test(x = fit_lm$residuals, listw = WL.listw)
+
+# p-values >> 0.05, so resduals are randomly dispersed 
+```
+
+
+```{r}
+# trying a diff model
+fit_lm2 <- lm(phrag_covr ~ nitrogen_pred, data = model_df)
+summary(fit_lm)
+```
+
+```{r}
+ggplot(data = model_df, aes(x = cover_cat, 
+                               y = phrag_covr)) + 
+  geom_point() +
+  geom_abline(slope = model_df$coefficients[2], # Recall that `geom_abline()` draws a line with intercept and slope as defined. Here the line is drawn using the coefficients of the regression model we estimated above. 
+              intercept = model_df$coefficients[1], 
+              color = "blue", 
+              linewidth = 1) 
+
 ```
