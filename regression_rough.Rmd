@@ -235,16 +235,6 @@ nutrients <- read_csv("/Users/laramcclelland/Downloads/4GA3_proj/nutrient_data_2
 
 ```
 
-```{r}
-#filter nitrogen data points
-nitrogen <- nutrients %>%
-  filter(As == "N")
-```
-```{r}
-# make the same projection
-nitrogen_proj <- st_transform(nitrogen_sf, crs = st_crs(phragmites.sf))
-```
-
 
 ```{r}
 #filter the phragmites data to only include invasive phragmites 
@@ -252,14 +242,31 @@ phragmites <- all_points %>%
   filter(phrag_pres == "t")
 
 #make the phragmites into an sf 
-phragmites.sf <- phragmites |>
+phragmites_sf <- phragmites |>
   st_as_sf(coords=c("longitude","latitude"),
            remove=FALSE)
 ```
 
 ```{r}
 # make them same projection
-phragmites.sf <- st_transform(phragmites.sf, crs = st_crs(Urban_buffer_sf) )
+phragmites_sf <- st_transform(phragmites_sf, crs = st_crs(Urban_buffer_sf) )
+```
+
+```{r}
+#filter nitrogen data points
+nitrogen <- nutrients %>%
+  filter(As == "N")
+```
+
+```{r}
+nitrogen_sf <- nitrogen |>
+  st_as_sf(coords=c("Longitude","Latitude"),
+           crs = 4326,
+           remove=FALSE)
+```
+
+```{r}
+nitrogen_sf <- st_transform(nitrogen_sf, crs = st_crs(Urban_buffer_sf) )
 ```
 
 ```{r}
@@ -267,17 +274,17 @@ phragmites.sf <- st_transform(phragmites.sf, crs = st_crs(Urban_buffer_sf) )
 
 nitrogen_idw<- gstat::idw(
   Value ~ 1,
-  locations = nitrogen_proj,
-  newdata = phragmites.sf,
+  locations = nitrogen_sf,
+  newdata = phragmites_sf,
   idp = 10
 )
 # add estimates to the phragmites.sf
-phragmites.sf$nitrogen_pred <-nitrogen_idw$var1.pred
+phragmites_sf$nitrogen_pred <-nitrogen_idw$var1.pred
 ```
 
 ```{r}
 # Spatial join of buffer to phragmites; st_join is st_intersects by default
-buffer_phrag <- st_join(phragmites.sf, Urban_buffer_sf )
+buffer_phrag <- st_join(phragmites_sf, Urban_buffer_sf )
 ```
 
 
@@ -292,7 +299,7 @@ model_df <- buffer_phrag %>%
 
 ```{r}
 # testing a multiple regression
-fit_lm <- lm(phrag_covr ~ cover_cat + nitrogen_pred, data = model_df)
+fit_lm <- lm(phrag_covr ~ cover_cat * nitrogen_pred, data = model_df)
 summary(fit_lm)
 # not a good fit also no signifigance
 ```
@@ -329,5 +336,16 @@ ggplot(data = model_df, aes(x = cover_cat,
               intercept = model_df$coefficients[1], 
               color = "blue", 
               linewidth = 1) 
+
+```
+
+
+
+
+
+```{r}
+plot(dist_rast_ont)
+points(phrag_vect,
+       col = "red")
 
 ```
