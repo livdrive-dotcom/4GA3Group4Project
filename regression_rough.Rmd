@@ -324,9 +324,28 @@ moran.test(x = fit_lm$residuals, listw = WL.listw)
 
 ```{r}
 # trying a diff model
-fit_lm2 <- lm(phrag_covr ~ nitrogen_pred, data = model_df)
-summary(fit_lm)
+fit_lm2 <- lm(phrag_covr ~ nitrogen_pred, data = phragmites_sf)
+summary(fit_lm2)
 ```
+```{r}
+# trying a diff model
+fit_lm3 <- glm((phrag_covr/100) ~ nitrogen_pred, family = quasibinomial(link ="logit"), data = phragmites_sf)
+summary(fit_lm3)
+```
+
+```{r}
+ggplot(phragmites_sf, aes( x = nitrogen_pred, y = phrag_covr/100)) +
+  geom_point(alpha = 0.4)+
+  geom_smooth(method = "glm", 
+              method.args = list(family = "quasibinomial"),
+              colour = "blue",
+              fill = "gray") + 
+  scale_y_continuous (labels = scales::percent_format()) +
+  theme_classic()
+  
+
+```
+
 
 ```{r}
 ggplot(data = model_df, aes(x = cover_cat, 
@@ -345,7 +364,7 @@ ggplot(data = model_df, aes(x = cover_cat,
 
 ```{r}
 plot(dist_rast_ont)
-points(phrag_vect,
+points(phragmites_sf,
        col = "red")
 
 ```
