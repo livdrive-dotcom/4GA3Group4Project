@@ -1,0 +1,155 @@
+---
+title: "roughdraft"
+output: html_document
+---
+```{r}
+library(isdas)
+library(sf)
+library(tidyverse)
+library(spatstat)
+library(ggplot2)
+library(terra)
+library(tidyterra)
+```
+```{r}
+landcover.tif <- rast("C:/Users/olivi/Desktop/4ga3/group project/LandCover_Great_Lakes_Basin_2440/data/GLB_landcover_complete_v4.tif")
+
+landcover.csv <- read.csv("C:/Users/olivi/Desktop/4ga3/group project/LandCover_Great_Lakes_Basin_2440/data/GLB_landcover_field_data.csv")
+
+nutrients <- read.csv("C:/Users/olivi/Desktop/4ga3/group project/nutrient_data_2007-2011.csv")
+```
+```{r}
+box = st_polygon(list(rbind(c(-90,40),c(-75,40),c(-75,50),c(-90,50),c(-90,40))))
+a.owin <- as.owin(box)
+```
+```{r}
+#project landcover.csv to landcover.tif
+landcover.csv$longitude <- as.numeric(as.character(landcover.csv$longitude))
+landcover.csv$latitude <- as.numeric(as.character(landcover.csv$latitude))
+
+landcover_fixed <- landcover.csv[!is.na(landcover.csv$longitude) & !is.na(landcover.csv$latitude),]
+
+landcover_sf <- st_as_sf(landcover_fixed, coords = c("longitude", "latitude"), crs = 4326)
+landcover_projected <- st_transform(landcover_sf, crs = crs(landcover.tif))
+
+#name landcover types
+levels(landcover.tif) <- data.frame(id = 1:22, 
+                                    landcover = c(
+                                      "Urban",
+                                      "Suburban",
+                                      "Urban Grass",
+                                      "Urban Road",
+                                      "Agriculture",
+                                      "Fallow Field",
+                                      "Orchard",
+                                      "Forest",
+                                      "Pine Plantation",
+                                      "Shrub",
+                                      "Barren",
+                                      "water",
+                                      "Aquatic Bed",
+                                      "Wetland",
+                                      "Schoenoplectus",
+                                      "Typha",
+                                      "Phragmites",
+                                      "Open Peatland",
+                                      "Shrub Peatland",
+                                      "Treed Peatland",
+                                      "Wetland Shrub",
+                                      "Forested Wetland"
+                                    ))
+```
+```{r phosphorus}
+#filter phosphorus data points
+phosphorus <- nutrients %>%
+  filter(As == "P")
+
+#phosphorus idw surface
+phosphorus.ppp <- as.ppp(
+  X = phosphorus[,c("Longitude", "Latitude", "Value")], 
+  W = a.owin)
+
+phosphorus.idw <- idw(phosphorus.ppp, power = 0.5)
+plot(phosphorus.idw)
+
+#phosphorus idw surface masked to study area
+phorphorus.df <- data.frame(expand.grid(Longitude = phosphorus.idw$xcol, 
+                       Latitude = phosphorus.idw$yrow),
+           Value = as.vector(t(phosphorus.idw$v))) 
+
+phosphorus.rast <- rast(phorphorus.df, type = "xyz", crs = "EPSG:4326")
+phosphorus_projected <- project(phosphorus.rast, "EPSG:32617")
+
+landcover.aligned <- resample(landcover.tif, phosphorus_projected, method = "near")
+
+land.mask <- ifel(landcover.aligned == 13, NA, 1)
+P_land.idw <- mask(phosphorus_projected, land.mask)
+plot(P_land.idw)
+
+#project phosphorus data points to landcover.tif coordinate system
+phosphorus$Longitude <- as.numeric(as.character(phosphorus$Longitude))
+phosphorus$Latitude <- as.numeric(as.character(phosphorus$Latitude))
+
+phosphorus_fixed <- phosphorus[!is.na(phosphorus$Longitude) & !is.na(phosphorus$Latitude),]
+
+phosphorus_sf <- st_as_sf(phosphorus_fixed, coords = c("Longitude", "Latitude"), crs = 4326)
+phosphorus_projected <- st_transform(phosphorus_sf, crs = crs(landcover.tif))
+
+#plot nutrient points over landcover raster
+ggplot() +
+  geom_spatraster(data = landcover.tif, aes(fill = landcover)) +
+  scale_fill_viridis_d(option = "turbo", na.value = "transparent") +
+  geom_sf(data = phosphorus_projected,
+          aes(color = Value, size = Value),
+          alpha = 0.5) +
+  scale_color_distiller(palette = "OrRd",
+                        direction = 1) +
+  coord_sf()
+```
+```{r nitrogen}
+#filter nitrogen data points
+nitrogen <- nutrients %>%
+  filter(As == "N")
+
+#plot nitrogen idw surface
+nitrogen.ppp <- as.ppp(
+  X = nitrogen[,c("Longitude", "Latitude", "Value")], 
+  W = a.owin)
+
+nitrogen.idw <- idw(nitrogen.ppp, power = 10)
+plot(nitrogen.idw)
+
+#nitrogen idw surface masked to study area
+nitrogen.df <- data.frame(expand.grid(Longitude = nitrogen.idw$xcol, 
+                                      Latitude = nitrogen.idw$yrow),
+                          Value = as.vector(t(nitrogen.idw$v))) 
+
+nitrogen.rast <- rast(nitrogen.df, type = "xyz", crs = "EPSG:4326")
+nitrogen_projected <- project(nitrogen.rast, "EPSG:32617")
+
+landcover.aligned <- resample(landcover.tif, phosphorus_projected, method = "near")
+
+land.mask <- ifel(landcover.aligned == 13, NA, 1)
+N_land.idw <- mask(nitrogen_projected, land.mask)
+plot(N_land.idw)
+
+#project nitrogen data points to landcover.tif coordinate system
+nitrogen$Longitude <- as.numeric(as.character(nitrogen$Longitude))
+nitrogen$Latitude <- as.numeric(as.character(nitrogen$Latitude))
+
+nitrogen_fixed <- nitrogen[!is.na(nitrogen$Longitude) & !is.na(nitrogen$Latitude),]
+
+nitrogen_sf <- st_as_sf(nitrogen_fixed, coords = c("Longitude", "Latitude"), crs = 4326)
+nitrogen_projected <- st_transform(nitrogen_sf, crs = crs(landcover.tif))
+
+#plot nitrogen points over landcover raster
+ggplot() +
+  geom_spatraster(data = landcover.tif, aes(fill = landcover)) +
+  scale_fill_viridis_d(option = "turbo", na.value = "transparent") +
+  geom_sf(data = nitrogen_projected,
+          aes(color = Value, size = Value),
+          alpha = 0.5) +
+  scale_color_distiller(palette = "OrRd",
+                        direction = 1) +
+  coord_sf()
+```
