@@ -1,0 +1,124 @@
+---
+title: "roughdraft"
+output: html_document
+---
+```{r}
+library(isdas)
+library(sf)
+library(tidyverse)
+library(spatstat)
+library(ggplot2)
+library(terra)
+library(tidyterra)
+```
+```{r}
+landcover.tif <- rast("C:/Users/olivi/Desktop/4ga3/group project/LandCover_Great_Lakes_Basin_2440/data/GLB_landcover_lake_ontario.tif")
+
+landcover.csv <- read.csv("C:/Users/olivi/Desktop/4ga3/group project/LandCover_Great_Lakes_Basin_2440/data/GLB_landcover_field_data.csv")
+
+nutrients <- read.csv("C:/Users/olivi/Desktop/4ga3/group project/nutrient_data_2007-2011.csv")
+
+ext(landcover.tif)
+```
+```{r}
+landcover_boundary <- as.polygons(ext(landcover.tif), crs = crs(landcover.tif))
+landcover_boundary <- project(landcover_boundary, "EPSG:4326")
+
+box <- st_as_sf(landcover_boundary) |>
+  st_transform(4326)
+
+a.owin <- as.owin(st_geometry(box)[[1]])
+```
+```{r}
+#project landcover.csv to landcover.tif
+landcover.csv$longitude <- as.numeric(as.character(landcover.csv$longitude))
+landcover.csv$latitude <- as.numeric(as.character(landcover.csv$latitude))
+
+landcover_fixed <- landcover.csv[!is.na(landcover.csv$longitude) & !is.na(landcover.csv$latitude),]
+
+landcover_sf <- st_as_sf(landcover_fixed, coords = c("longitude", "latitude"), crs = 4326)
+landcover_projected <- st_transform(landcover_sf, crs = crs(landcover.tif))
+
+#name landcover types
+levels(landcover.tif) <- data.frame(id = 1:22, 
+                                    landcover = c(
+                                      "Urban",
+                                      "Suburban",
+                                      "Urban Grass",
+                                      "Urban Road",
+                                      "Agriculture",
+                                      "Fallow Field",
+                                      "Orchard",
+                                      "Forest",
+                                      "Pine Plantation",
+                                      "Shrub",
+                                      "Barren",
+                                      "water",
+                                      "Aquatic Bed",
+                                      "Wetland",
+                                      "Schoenoplectus",
+                                      "Typha",
+                                      "Phragmites",
+                                      "Open Peatland",
+                                      "Shrub Peatland",
+                                      "Treed Peatland",
+                                      "Wetland Shrub",
+                                      "Forested Wetland"
+                                    ))
+```
+```{r phosphorus}
+#filter phosphorus data points
+phosphorus <- nutrients %>%
+  filter(As == "P")
+
+#phosphorus idw surface
+phosphorus.ppp <- as.ppp(
+  X = phosphorus[,c("Longitude", "Latitude", "Value")], 
+  W = a.owin)
+
+phosphorus.idw <- idw(phosphorus.ppp, power = 1)
+
+#phosphorus idw surface masked to study area
+phorphorus.df <- data.frame(expand.grid(Longitude = phosphorus.idw$xcol, 
+                                        Latitude = phosphorus.idw$yrow),
+                            Value = as.vector(t(phosphorus.idw$v))) 
+
+phosphorus.rast <- rast(phorphorus.df, type = "xyz", crs = "EPSG:4326")
+phosphorus_projected <- project(phosphorus.rast, crs(landcover.tif))
+
+ontario_phosphorus <- crop(phosphorus_projected, landcover.tif)
+
+landcover.aligned <- resample(landcover.tif, ontario_phosphorus, method = "near")
+
+land.mask <- ifel(landcover.aligned == 13, NA, 1)
+P_land.idw <- mask(ontario_phosphorus, land.mask)
+plot(P_land.idw)
+```
+```{r nitrogen}
+#filter nitrogen data points
+nitrogen <- nutrients %>%
+  filter(As == "N")
+
+#plot nitrogen idw surface
+nitrogen.ppp <- as.ppp(
+  X = nitrogen[,c("Longitude", "Latitude", "Value")], 
+  W = a.owin)
+
+nitrogen.idw <- idw(nitrogen.ppp, power = 1)
+
+#nitrogen idw surface masked to study area
+nitrogen.df <- data.frame(expand.grid(Longitude = nitrogen.idw$xcol, 
+                                      Latitude = nitrogen.idw$yrow),
+                          Value = as.vector(t(nitrogen.idw$v))) 
+
+nitrogen.rast <- rast(nitrogen.df, type = "xyz", crs = "EPSG:4326")
+nitrogen_projected <- project(nitrogen.rast, crs(landcover.tif))
+
+ontario_nitrogen <- crop(nitrogen_projected, landcover.tif)
+
+landcover.aligned <- resample(landcover.tif, ontario_nitrogen, method = "near")
+
+land.mask <- ifel(landcover.aligned == 13, NA, 1)
+N_land.idw <- mask(ontario_nitrogen, land.mask)
+plot(N_land.idw)
+```
