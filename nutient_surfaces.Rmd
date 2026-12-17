@@ -69,7 +69,7 @@ phosphorus.ppp <- as.ppp(
   X = phosphorus[,c("Longitude", "Latitude", "Value")], 
   W = a.owin)
 
-phosphorus.idw <- idw(phosphorus.ppp, power = 0.5)
+phosphorus.idw <- idw(phosphorus.ppp, power = 1)
 plot(phosphorus.idw)
 
 #phosphorus idw surface masked to study area
@@ -116,7 +116,7 @@ nitrogen.ppp <- as.ppp(
   X = nitrogen[,c("Longitude", "Latitude", "Value")], 
   W = a.owin)
 
-nitrogen.idw <- idw(nitrogen.ppp, power = 10)
+nitrogen.idw <- idw(nitrogen.ppp, power = 1)
 plot(nitrogen.idw)
 
 #nitrogen idw surface masked to study area
@@ -127,7 +127,7 @@ nitrogen.df <- data.frame(expand.grid(Longitude = nitrogen.idw$xcol,
 nitrogen.rast <- rast(nitrogen.df, type = "xyz", crs = "EPSG:4326")
 nitrogen_projected <- project(nitrogen.rast, "EPSG:32617")
 
-landcover.aligned <- resample(landcover.tif, phosphorus_projected, method = "near")
+landcover.aligned <- resample(landcover.tif, nitrogen_projected, method = "near")
 
 land.mask <- ifel(landcover.aligned == 13, NA, 1)
 N_land.idw <- mask(nitrogen_projected, land.mask)
