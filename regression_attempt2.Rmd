@@ -42,7 +42,6 @@ rm(list = ls())
 
 
 ```{r}
-
 library(plotly)
 library(spatstat)
 library(spdep)
@@ -403,4 +402,36 @@ Hamilton_CT.w <- Hamilton_CT |>
 
 moran.test(Hamilton_CT$model1.e, 
            Hamilton_CT.w)
+```
+
+```{r}
+dist_urban$phrag_num <- ifelse(dist_urban$phrag_pres == "t", 1, 0)
+
+```
+```{r}
+
+# trying a diff model
+fit_lm4 <- glm(phrag_num ~ log1p(cover), family = binomial, data = dist_urban)
+summary(fit_lm4)
+
+```
+
+```{r}
+plot(dist_rast_ont)
+plot(st_geometry(phragmites_sf), 
+     col = ifelse(dist_urban$phrag_num==1, "red", "white"),
+     pch = 16, cex = 0.8, add = TRUE)
+```
+```{r}
+gam.2 <- mgcv::gam(phrag_num ~ s(longitude,latitude), data = dist_urban)
+summary(gam.2)
+
+```
+```{r}
+gam.3 <- mgcv::gam(phrag_num ~ s(longitude,latitude) + s(log1p(cover)), data = dist_urban)
+summary(gam.3)
+
+```
+```{r}
+AIC(gam.2, gam.3)
 ```
