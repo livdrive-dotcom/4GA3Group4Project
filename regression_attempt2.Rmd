@@ -199,83 +199,6 @@ landcover.csv <- read.csv("/Users/laramcclelland/Downloads/LandCover_Great_Lakes
 nutrients <- read_csv("/Users/laramcclelland/Downloads/4GA3_proj/nutrient_data_2007-2011.csv")
 ```
 
-```{r}
-landcover_boundary <- as.polygons(ext(landcover.tif), crs = crs(landcover.tif))
-landcover_boundary <- project(landcover_boundary, "EPSG:4326")
-
-box <- st_as_sf(landcover_boundary) |>
-  st_transform(4326)
-
-a.owin <- as.owin(st_geometry(box)[[1]])
-```
-
-```{r}
-#project landcover.csv to landcover.tif
-landcover.csv$longitude <- as.numeric(as.character(landcover.csv$longitude))
-landcover.csv$latitude <- as.numeric(as.character(landcover.csv$latitude))
-
-landcover_fixed <- landcover.csv[!is.na(landcover.csv$longitude) & !is.na(landcover.csv$latitude),]
-
-landcover_sf <- st_as_sf(landcover_fixed, coords = c("longitude", "latitude"), crs = 4326)
-landcover_projected <- st_transform(landcover_sf, crs = crs(landcover.tif))
-
-#name landcover types
-levels(landcover.tif) <- data.frame(id = 1:22, 
-                                    landcover = c(
-                                      "Urban",
-                                      "Suburban",
-                                      "Urban Grass",
-                                      "Urban Road",
-                                      "Agriculture",
-                                      "Fallow Field",
-                                      "Orchard",
-                                      "Forest",
-                                      "Pine Plantation",
-                                      "Shrub",
-                                      "Barren",
-                                      "water",
-                                      "Aquatic Bed",
-                                      "Wetland",
-                                      "Schoenoplectus",
-                                      "Typha",
-                                      "Phragmites",
-                                      "Open Peatland",
-                                      "Shrub Peatland",
-                                      "Treed Peatland",
-                                      "Wetland Shrub",
-                                      "Forested Wetland"
-                                    ))
-```
-
-```{r phosphorus}
-#filter phosphorus data points
-phosphorus <- nutrients %>%
-  filter(As == "P")
-
-#phosphorus idw surface
-phosphorus.ppp <- as.ppp(
-  X = phosphorus[,c("Longitude", "Latitude", "Value")], 
-  W = a.owin)
-
-phosphorus.idw <- spatstat.explore::idw(phosphorus.ppp, power = 1)
-
-#phosphorus idw surface masked to study area
-phorphorus.df <- data.frame(expand.grid(Longitude = phosphorus.idw$xcol, 
-                                        Latitude = phosphorus.idw$yrow),
-                            Value = as.vector(t(phosphorus.idw$v))) 
-
-phosphorus.rast <- rast(phorphorus.df, type = "xyz", crs = "EPSG:4326")
-phosphorus_projected <- project(phosphorus.rast, crs(landcover.tif))
-
-ontario_phosphorus <- crop(phosphorus_projected, landcover.tif)
-
-landcover.aligned <- resample(landcover.tif, ontario_phosphorus, method = "near")
-
-land.mask <- ifel(landcover.aligned == 13, NA, 1)
-P_land.idw <- mask(ontario_phosphorus, land.mask)
-plot(P_land.idw)
-```
-
 ```{r nitrogen}
 #filter nitrogen data points
 nitrogen <- nutrients %>%
@@ -300,6 +223,31 @@ nitrogen_idw <- gstat::idw(
 # add estimates to the phragmites.sf
 dist_urban$nitrogen_pred <-nitrogen_idw$var1.pred
 ```
+```{r nitrogen}
+#filter phosphorous data points
+phosphorus <- nutrients %>%
+  filter(As == "P")
+
+
+phosphorus_sf <- phosphorus %>% st_as_sf (coords = c("Longitude", "Latitude"), crs = 4326) %>%
+  st_transform(phosphorus, crs = st_crs(dist_urban) )
+
+```
+
+
+```{r}
+# interpolate phosphorous using idw with phragmites.sf as target spatial locations
+
+phosforous_idw <- gstat::idw(
+  Value ~ 1,
+  locations = phosphorus_sf,
+  newdata = dist_urban,
+  idp = 1
+)
+# add estimates to the phragmites.sf
+dist_urban$phosphorus_pred <-nitrogen_idw$var1.pred
+```
+
 
 ```{r}
 # testing a multiple regression
@@ -307,8 +255,31 @@ fit_lm <- lm(phrag_covr ~ cover * nitrogen_pred, data = dist_urban)
 summary(fit_lm)
 ```
 ```{r}
+# variogram to test residual autocorellation. Exibits pure nugget effect!
 
-# trying a diff model
+dist_urban$res1 <- residuals(fit_lm)
+variogram_z <- variogram(res1 ~ 1, data = dist_urban) 
+
+#Note we are plotting the data of `variogram_z`
+ggplot(data = variogram_z,
+       aes(x = dist, 
+           y = gamma)) + 
+  geom_point() + 
+  # Add labels to indicate the number of pairs of observations used 
+  # in the calculation of each point in the variogram
+  geom_text(aes(label = np), 
+            nudge_y = -50) + 
+  ylim(c(0, 800)) +
+  # Add labels to axes
+  xlab("Distance") +
+  ylab("Semivariance")
+```
+
+
+```{r}
+
+# trying a diff model with logit
+
 fit_lm3 <- glm((phrag_covr/100) ~ cover * nitrogen_pred, family = quasibinomial(link = "logit"), data = dist_urban)
 summary(fit_lm3)
 
@@ -317,22 +288,43 @@ pseudo_r2
 ```
 
 ```{r}
-#trying a diff model
+
+# linear models with log transformed dependant variable
+
+#trying a diff model 
 log_cover <- log(dist_urban$cover + 0.0001 )
-junk <- lm(log_frag ~ log_cover * nitrogen_pred , data = dist_urban |> mutate(log_frag = log (phrag_covr/100+0.0001)))
-summary(junk)
+junk1 <- lm(log_frag ~ log_cover * nitrogen_pred , data = dist_urban |> mutate(log_frag = log (phrag_covr/100+0.0001)))
+summary(junk1)
 
 #trying a diff model
 log_cover <- log(dist_urban$cover + 0.0001 )
-junk <- lm(log_frag ~ log_cover, data = dist_urban |> mutate(log_frag = log(phrag_covr/100+0.0001)))
-summary(junk)
+junk2 <- lm(log_frag ~ log_cover, data = dist_urban |> mutate(log_frag = log(phrag_covr/100+0.0001)))
+summary(junk2)
 
 # trying a diff model
 log_cover <- log(dist_urban$cover + 0.0001 )
-junk <- lm(log_frag ~ nitrogen_pred, data = dist_urban |> mutate(log_frag = log(phrag_covr/100+0.0001)))
-summary(junk)
+junk3 <- lm(log_frag ~ nitrogen_pred, data = dist_urban |> mutate(log_frag = log(phrag_covr/100+0.0001)))
+summary(junk3)
 ```
 
+```{r}
+dist_urban$res2 <- residuals(junk1)
+variogram_z <- variogram(res2 ~ 1, data = dist_urban) 
+
+#Note we are plotting the data of `variogram_z`
+ggplot(data = variogram_z,
+       aes(x = dist, 
+           y = gamma)) + 
+  geom_point() + 
+  # Add labels to indicate the number of pairs of observations used 
+  # in the calculation of each point in the variogram
+  geom_text(aes(label = np), 
+            nudge_y = -0.5) + 
+  ylim(c(0, 10)) +
+  # Add labels to axes
+  xlab("Distance") +
+  ylab("Semivariance")
+```
 
 
 ```{r}
@@ -347,82 +339,36 @@ ggplot(dist_urban, aes( x = cover, y = phrag_covr/100)) +
   
 
 ```
-```{r}
-ggplot(dist_urban, aes(x = (cover ), y = log(phrag_covr / 100 + 0.0001))) +
-  geom_point(aes(color = nitrogen_pred), alpha = 0.4) +
-  geom_smooth(method = "lm", color = "black") +
-  theme_classic()
-
-
-```
-
-```{r}
-ggplot(data = dist_urban, aes(x = cover, 
-                               y = phrag_covr)) + 
-  geom_point() +
-  geom_abline(slope = cover$coefficients[2], # Recall that `geom_abline()` draws a line with intercept and slope as defined. Here the line is drawn using the coefficients of the regression model we estimated above. 
-              intercept = fit_lm$coefficients[1], 
-              color = "blue", 
-              linewidth = 1) 
-
-```
-
-
 
 
 
 ```{r}
-plot(dist_rast_ont)
-points(st_geometry(phragmites_sf,
-       col = "red"))
-```
 
-```{r} 
-#create spatial weights matrix by extracting the coordinates first
-coords <- st_coordinates(model_df)
+# making bummeral data from the "t"/ "f" phragmites 
 
-WL.listw <- coords |> 
-  as.matrix() |>
-  knearneigh(k = 5) |>
-  knn2nb() |>
-  nb2listw()
-
-#morans test to test spatial indepandance of the residuals
-
-moran.test(x = fit_lm$residuals, listw = WL.listw)
-
-# p-values >> 0.05, so resduals are randomly dispersed 
-```
-```{r}
-# Here, we use use `poly2nb()` to create a list of neighbors, based on the criterion of adjacency. Next, we pass that list of neighbors to `nb2listw()` to create a set of spatial weights.  
-#Hamilton_CT.w <- Hamilton_CT.sp |> 
-Hamilton_CT.w <- Hamilton_CT |> 
-  poly2nb() |>
-  nb2listw() 
-
-moran.test(Hamilton_CT$model1.e, 
-           Hamilton_CT.w)
-```
-
-```{r}
 dist_urban$phrag_num <- ifelse(dist_urban$phrag_pres == "t", 1, 0)
 
 ```
 ```{r}
 
-# trying a diff model
+# binomial glm 
+
 fit_lm4 <- glm(phrag_num ~ log1p(cover), family = binomial, data = dist_urban)
 summary(fit_lm4)
 
 ```
 
 ```{r}
+# mapping presence & absence of phragmites
+
 plot(dist_rast_ont)
 plot(st_geometry(phragmites_sf), 
      col = ifelse(dist_urban$phrag_num==1, "red", "white"),
      pch = 16, cex = 0.8, add = TRUE)
 ```
 ```{r}
+# exploring spatial effects (specifically lon/lat)
+
 gam.2 <- mgcv::gam(phrag_num ~ s(longitude,latitude), data = dist_urban)
 summary(gam.2)
 
@@ -434,4 +380,18 @@ summary(gam.3)
 ```
 ```{r}
 AIC(gam.2, gam.3)
+```
+
+```{r}
+# testing for nutrient interaction
+fit_lm6 <- lm(phrag_covr ~ phosphorus_pred * nitrogen_pred, data = dist_urban)
+summary(fit_lm6)
+# cannot use bc nutrients are collinear
+```
+```{r}
+
+# trying a diff model
+fit_lm4 <- glm(phrag_num ~ log1p(cover) * phosphorus_pred , family = binomial, data = dist_urban)
+summary(fit_lm4)
+
 ```
