@@ -136,7 +136,13 @@ hk
 ```{r Phosphorus IDW Interpolation}
 #filter phosphorus sampling points
 phosphorus <- nutrients %>% 
-  filter(As == "N")
+  filter(As == "P")
+
+#create land only raster mask 
+land <- ifel(landcover_ont == 13, NA, 1)
+land.polygons <- as.polygons(land, dissolve = TRUE, na.rm = TRUE)
+land.sf <- st_as_sf(land.polygons)
+a.owin <- as.owin(st_union(land.sf))
 
 #convert sampling coordinates to an sf object 
 phosphorus.sf <- st_as_sf(
@@ -145,11 +151,11 @@ phosphorus.sf <- st_as_sf(
   crs = 4326)
 
 #transform sampling points to the same project crs
-phosphorus.sf <- st_transform(phosphorus.sf, crs(landcover.tif))
+phosphorus.sf <- st_transform(phosphorus.sf, crs(landcover_ont))
 
-#extract landcover raster value beneath each sampling point
+#extract landcover raster value beneath each eampling point
 phosphorus.landcover <- terra::extract(
-  landcover.tif,
+  landcover_ont,
   terra::vect(phosphorus.sf))
 
 #count number of sampling points within each landcover class
@@ -161,11 +167,7 @@ sum(phosphorus.landcover[,2] == 13, na.rm = TRUE)
 #extract x and y coordinates of sampling points
 phosphorus.coords <- st_coordinates(phosphorus.sf)
 
-# Convert sampling points into a spatstat point pattern
-phosphorus.window <- spatstat.geom::owin(
-  xrange = range(phosphorus.coords[,1]),
-  yrange = range(phosphorus.coords[,2]))
-
+#convert sampling points into a spatstat point pattern 
 phosphorus.ppp <- spatstat.geom::ppp(
   x = phosphorus.coords[, 1],
   y = phosphorus.coords[, 2],
@@ -174,33 +176,18 @@ phosphorus.ppp <- spatstat.geom::ppp(
 
 #IDW interpolation
 phosphorus.idw <- spatstat.explore::idw(phosphorus.ppp, power = 1)
-
-# Convert IDW surface into a data frame
-phosphorus.df <- data.frame(
-  expand.grid(
-    Longitude = phosphorus.idw$xcol,
-    Latitude = phosphorus.idw$yrow),
-  Value = as.vector(t(phosphorus.idw$v)))
-
-# Convert data frame into a raster
-phosphorus.rast <- terra::rast(
-  phosphorus.df,
-  type = "xyz",
-  crs = crs(landcover.tif))
-
-# Crop IDW surface to the study-area raster extent
-ontario_phosphorus <- terra::crop(
-  phosphorus.rast,
-  landcover.tif)
-
-# Plot cropped IDW surface
-plot(ontario_phosphorus, main = "Phosphorus Concentration (mg/L) IDW Surface")
+plot(phosphorus.idw, main = "Phosphorus IDW Interpolation (mg/L)")
 ```
-
 ```{r Nitrogen IDW Interpolation}
 #filter nitrogen sampling points
 nitrogen <- nutrients %>% 
   filter(As == "N")
+
+#create land only raster mask 
+land <- ifel(landcover_ont == 13, NA, 1)
+land.polygons <- as.polygons(land, dissolve = TRUE, na.rm = TRUE)
+land.sf <- st_as_sf(land.polygons)
+a.owin <- as.owin(st_union(land.sf))
 
 #convert sampling coordinates to an sf object 
 nitrogen.sf <- st_as_sf(
@@ -209,11 +196,11 @@ nitrogen.sf <- st_as_sf(
   crs = 4326)
 
 #transform sampling points to the same project crs
-nitrogen.sf <- st_transform(nitrogen.sf, crs(landcover.tif))
+nitrogen.sf <- st_transform(nitrogen.sf, crs(landcover_ont))
 
-#extract landcover raster value beneath each sampling point
+#extract landcover raster value beneath each eampling point
 nitrogen.landcover <- terra::extract(
-  landcover.tif,
+  landcover_ont,
   terra::vect(nitrogen.sf))
 
 #count number of sampling points within each landcover class
@@ -225,11 +212,7 @@ sum(nitrogen.landcover[,2] == 13, na.rm = TRUE)
 #extract x and y coordinates of sampling points
 nitrogen.coords <- st_coordinates(nitrogen.sf)
 
-# Convert sampling points into a spatstat point pattern
-nitrogen.window <- spatstat.geom::owin(
-  xrange = range(nitrogen.coords[,1]),
-  yrange = range(nitrogen.coords[,2]))
-
+#conver sampling points into a spatstat point pattern 
 nitrogen.ppp <- spatstat.geom::ppp(
   x = nitrogen.coords[, 1],
   y = nitrogen.coords[, 2],
@@ -238,27 +221,7 @@ nitrogen.ppp <- spatstat.geom::ppp(
 
 #IDW interpolation
 nitrogen.idw <- spatstat.explore::idw(nitrogen.ppp, power = 1)
-
-# Convert nitrogen IDW surface into a data frame
-nitrogen.df <- data.frame(
-  expand.grid(
-    Longitude = nitrogen.idw$xcol,
-    Latitude = nitrogen.idw$yrow),
-  Value = as.vector(t(nitrogen.idw$v)))
-
-# Convert data frame into a raster
-nitrogen.rast <- terra::rast(
-  nitrogen.df,
-  type = "xyz",
-  crs = crs(landcover.tif))
-
-# Crop nitrogen IDW surface to the study-area raster extent
-ontario_nitrogen <- terra::crop(
-  nitrogen.rast,
-  landcover.tif)
-
-# Plot cropped nitrogen IDW surface
-plot(ontario_nitrogen, main = "Nitrogen Concentration (mg/L) IDW Surface")
+plot(nitrogen.idw, main = "Nitrogen IDW Interpolation (mg/L)")
 ```
 
 ## Urban Buffering
