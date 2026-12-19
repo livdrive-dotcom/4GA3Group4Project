@@ -279,7 +279,7 @@ levels(landcover) <- data.frame(id = 1:22,
                                     ))
 ```
 
-```{r plot-landcover, echo=FALSE, fig.cap={"\\label{fig:lc-plot}Landcover Classification of the Great Lake Basin, 2010"}}
+```{r plot-landcover, eval=FALSE, fig.cap={"\\label{fig:lc-plot}Landcover Classification of the Great Lake Basin, 2010"}}
 #we are going to include this as a image upload instead!!! someone figure this out 
 #plot landcover 
 ggplot() +
@@ -300,7 +300,7 @@ phragmites_sf <- st_transform(phragmites_sf, crs = st_crs(landcover_ont))
 
 ```
 
-```{r plot-lc-phragmites, echo=FALSE, fig.cap={"\\label{fig:lc-phrag-plot}Landcover Classification and Phragmites cover of the Great Lake Basin, 2010"}}
+```{r plot-lc-phragmites, eval=FALSE, fig.cap={"\\label{fig:lc-phrag-plot}Landcover Classification and Phragmites cover of the Great Lake Basin, 2010"}}
 
 #also planning to include this as an image because the file is too large! 
 #plot it all together 
