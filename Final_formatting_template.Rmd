@@ -254,36 +254,6 @@ Houlahan & Findlay (2004) found that the distance away from urban areas impacted
 
 The landcover geoTIFF file was made up of 23 land classification types, and their names were appended to the dataset.
 
-```{r appending-lc-name, include=FALSE}
-
-#name landcover types
-levels(landcover) <- data.frame(id = 1:22, 
-                                    landcover = c(
-                                      "Urban",
-                                      "Suburban",
-                                      "Urban Grass",
-                                      "Urban Road",
-                                      "Agriculture",
-                                      "Fallow Field",
-                                      "Orchard",
-                                      "Forest",
-                                      "Pine Plantation",
-                                      "Shrub",
-                                      "Barren",
-                                      "water",
-                                      "Aquatic Bed",
-                                      "Wetland",
-                                      "Schoenoplectus",
-                                      "Typha",
-                                      "Phragmites",
-                                      "Open Peatland",
-                                      "Shrub Peatland",
-                                      "Treed Peatland",
-                                      "Wetland Shrub",
-                                      "Forested Wetland"
-                                    ))
-```
-
 
 ![Landcover Classification of the Great Lake Basin, 2010](landcover screenshot.png)
 
