@@ -77,11 +77,9 @@ December 19th, 2026
 
 \end{center}
 \end{titlepage}
-
 \newpage
 \pagenumbering{roman}
 \setcounter{page}{1}
-
 \begin{center}
 {\Large\bfseries\color{black} TABLE OF CONTENTS}
 \end{center}
@@ -91,7 +89,6 @@ December 19th, 2026
 \newpage
 \pagenumbering{arabic}
 \setcounter{page}{1}
-
 
 ```{r load-packages, include=FALSE}
 # devtools::install_github('wpinvestigative/arcos') # Install if needed, but this needs to be done only once
@@ -105,7 +102,6 @@ library(isdas)
 library(ggplot2)
 library(tidyterra)
 ```
-
 
 ```{r upload-files, include=FALSE}
 #open landcover geotiff for lake ontario
@@ -128,6 +124,7 @@ unzip(
 )
 list.files("field_points", recursive = TRUE)
 all_points <- st_read("field_points")
+
 
 #open nutrient data file
 nutrients <- read_csv("https://raw.githubusercontent.com/livdrive-dotcom/4GA3Group4Project/refs/heads/main/data/nutrient_data_2007-2011.csv")
@@ -246,9 +243,10 @@ plot(nitrogen.idw, main = "Nitrogen IDW Interpolation (mg/L)")
 
 ## Distance from Urban Landcover
 
-Houlahan & Findlay (2004) found that the distance away from urban areas impacted the nitrogen and phosphorus levels, with impacts being seen at 2250 meters and 4000 meters away. To see if urban areas also showed an impact we planned on making a buffer around urban areas and comparing that to phragmites points. Both of these datasets were obtained from the Baseline Wetland Type and Landcover Map of the Great Lake Basin (2010) from the NASA Earth Data website. This dataset included multiple types of data including multiple cloud optimized GeoTIFF files that contains the land cover classifications for each individual Great Lake as well as the basin as a whole, and a field data shapefile. We obtained the phragmites data by filtering the field data by phragmites presence and cover.
+Houlahan & Findlay (2004) found that the distance away from urban areas impacted the nitrogen and phosphorus levels, with impacts being seen at 2250 meters and 4000 meters away. To see if urban areas also showed an impact, we planned on making a buffer around urban areas and comparing that to phragmites points. Both of these datasets were obtained from the Baseline Wetland Type and Landcover Map of the Great Lake Basin (2010) from the NASA Earth Data website. This dataset included multiple types of data including multiple cloud optimized GeoTIFF files that contains the land cover classifications for each individual Great Lake as well as the basin as a whole, and a field data shapefile. We obtained the phragmites data by filtering the field data by phragmites presence and cover.
 
 The landcover geoTIFF file was made up of 23 land classification types, and their names were appended to the dataset.
+
 ```{r appending-lc-name, include=FALSE}
 
 #name landcover types
@@ -279,14 +277,11 @@ levels(landcover) <- data.frame(id = 1:22,
                                     ))
 ```
 
-```{r plot-landcover, eval=FALSE, fig.cap={"\\label{fig:lc-plot}Landcover Classification of the Great Lake Basin, 2010"}}
-#we are going to include this as a image upload instead!!! someone figure this out 
-#plot landcover 
-ggplot() +
-  geom_spatraster(data = landcover, aes(fill = landcover)) +
-  scale_fill_viridis_d(option = "turbo", na.value = "transparent") +
-  coord_sf()
-```
+
+![Landcover Classification of the Great Lake Basin, 2010](landcover screenshot.png)
+
+
+
 The phragmites dataset uploaded was converted into a simple feature object using the function st_as_sf() and matching the coordinates to the longitude and latitude columns of the dataset. As this data was obtained from a separate source, it was then converted into the same coordinate reference system as the dist_urban feature.
 
 ```{r project-phrag, include=FALSE}
@@ -300,22 +295,9 @@ phragmites_sf <- st_transform(phragmites_sf, crs = st_crs(landcover_ont))
 
 ```
 
-```{r plot-lc-phragmites, eval=FALSE, fig.cap={"\\label{fig:lc-phrag-plot}Landcover Classification and Phragmites cover of the Great Lake Basin, 2010"}}
+![Landcover Classification and Phragmites cover of the Great Lake Basin, 2010](landcover and phragmites .png)
 
-#also planning to include this as an image because the file is too large! 
-#plot it all together 
-ggplot() +
-  geom_spatraster(data = landcover, aes(fill = landcover)) +
-  scale_fill_viridis_d(option = "turbo", na.value = "transparent") +
-  geom_sf(data = phragmites_sf,
-          aes(color = phrag_covr, size = phrag_covr)) +
-  geom_point(alpha = 0.5) +
-  scale_color_distiller(palette = "OrRd",
-                        direction = 1) +
-  coord_sf()
-```
-
-Then a binary raster was created where all urban values (which was levels 1-4) were considered a 1 and all other values were a 0. From there the distance from any urban point was calculated through the distance function, creating a distance heat map from urban points. Then a buffer was created, ranging from 500m to 4000m with 500m intervals.
+Then a binary raster was created where all urban values (which was levels 1-4) were considered a 1 and all other values were a 0. From there, the distance from any urban point was calculated through the distance function, creating a distance heat map from urban points. Then a buffer was created, ranging from 500m to 4000m with 500m intervals.
 
 ```{r urban-classes, include=FALSE}
 # Specify which classes are urban
@@ -362,7 +344,8 @@ colour_ont <- c('#74677e','#cde5f9','#edd746','#11c2b5', '#ebbdc8', '#4a9152', '
 plot(buffer_zones_ont, col = colour_ont)
 
 ```
-Unfortunately, the complete landcover GeoTIFF dataset was too large to run both a distance function or a buffer function, and any attempts to crop it were also unsuccessful. So the distance heat map was made with the Lake Ontario cover file. Because this dataset only included landcover types about 5 km around the lake, this severely limited the amount of phragmites points found within it, and the buffers ended up not being used. Instead, data points were extracted from the urban heat map for each phragmites location, showing its distance from the nearest urban area. This new variable was named dist_urban. 
+
+Unfortunately, the complete landcover GeoTIFF dataset was too large to run both a distance function or a buffer function, and any attempts to crop it were also unsuccessful. So the distance heat map was made with the Lake Ontario cover file. Because this dataset only included landcover types about 5 km around the lake, this severely limited the amount of phragmites points found within it, and the buffers ended up not being used. Instead, data points were extracted from the urban heat map for each phragmites location, showing its distance from the nearest urban area. This new variable was named dist_urban.
 
 ```{r Extracting distance data, include=FALSE}
 # extracting distances from phragmites to the nearest urban pixel 
@@ -390,15 +373,10 @@ ggplot()+
   ) 
 ggsave("phragmites_mapped.png")
 ```
+
 ## Regression Analysis
 
-
-
-
-
-
-
-A linear model (lm) was run to determine effects of nitrogen stores and distance from urban areas on phragmites percent cover (Table 1). An exploratory scatterplot revealed right-skewedness in the distance variable; thus it was log transformed (Fig ###). The assumption of spatial randomness of the residuals was checked visually through a semivariogram. 
+A linear model (lm) was run to determine effects of nitrogen stores and distance from urban areas on phragmites percent cover (Table 1). An exploratory scatterplot revealed right-skewedness in the distance variable; thus it was log transformed (Fig \###). The assumption of spatial randomness of the residuals was checked visually through a semivariogram.
 
 ```{r scatterplot, echo=FALSE, fig.cap={"\\label{fig:scatterplot_dist} Changes in phragmites cover and nitrogen with distance from urban land. The distance variable was log-transformed to account for right-skewness. The underlying shape of the relationship is obscured by the data. Most of the phragmites observations are 0 % (n = 247), with relatively few above 0 % (n = 31)."}}
 #scatterplot showing the phragmites data and how far it is from the nearest urban landcover, along with its nitrogen conc
@@ -421,7 +399,8 @@ ggplot(dist_urban, aes( x = cover, y = phrag_covr/100)) +
   ggsave("regression_plot.png")
 ```
 
-******Need to figure out how to make this into a table!! 
+\*\*\*\*\*\*Need to figure out how to make this into a table!!
+
 ```{r linear regression, echo=FALSE}
 #testing a multiple regression
 fit_lm <- lm(phrag_covr ~ log1p(cover) * nitrogen_pred, data = dist_urban)
@@ -450,10 +429,10 @@ ggplot(data = variogram_z,
   ylab("Semivariance")
 ```
 
-Another model we tested was a generalized linear model (GLM), a quasibinomial regression with a logit link function (Table 2). This model is particularly suitable for percentage data that is bounded to 1% and 100%, like the phragmites percent cover. The logit link function calculates the log-odds of phragmites cover relative to its absence. A pseudo r^2 was derived from the deviance: 1 - (D / D0) (OARC, 2011). The assumption of spatial randomness of the residuals was checked visually through a semivariogram. 
+Another model we tested was a generalized linear model (GLM), a quasibinomial regression with a logit link function (Table 2). This model is particularly suitable for percentage data that is bounded to 1% and 100%, like the phragmites percent cover. The logit link function calculates the log-odds of phragmites cover relative to its absence. A pseudo r\^2 was derived from the deviance: 1 - (D / D0) (OARC, 2011). The assumption of spatial randomness of the residuals was checked visually through a semivariogram.
 
-There are two models using the glm format in the code, this was the first. Im not sure whether to include this or the next one. 
-******Also must figure out how to make this into a table! and if it includes the pseudo r^2 or not!
+There are two models using the glm format in the code, this was the first. Im not sure whether to include this or the next one. \*\*\*\*\*\*Also must figure out how to make this into a table! and if it includes the pseudo r\^2 or not!
+
 ```{r glm, echo=FALSE}
 #glm regression model using logit
 
@@ -469,7 +448,6 @@ pseudo_r2
 dist_urban$res2 <- residuals(fit_lm3)
 variogram_z <- variogram(res2 ~ 1, data = dist_urban) 
 ```
-
 
 ```{r plotting semivariogram2, include=FALSE, fig.cap={"\\label{fig:semivariogram1} Semivariogram of residuals exhibiting pure nugget effect." }}
 #Note we are plotting the data of `variogram_z`
@@ -487,9 +465,10 @@ ggplot(data = variogram_z,
   ylab("Semivariance")
 ```
 
-Finally, spatial variation in phragmites cover was investigated with a generalized additive model (GAM) (Table 3). This enabled us to capture non-linear patterns, without having to pre-specify an equation. GAMs use splines to fit a curve to messy, non-linear data, producing more flexible fits than a line (Comber, 2026). In our model, we used coordinates and the distance from urban land variable to predict phragmites cover. The assumption of spatial randomness of the residuals was checked visually through a semivariogram. 
+Finally, spatial variation in phragmites cover was investigated with a generalized additive model (GAM) (Table 3). This enabled us to capture non-linear patterns, without having to pre-specify an equation. GAMs use splines to fit a curve to messy, non-linear data, producing more flexible fits than a line (Comber, 2026). In our model, we used coordinates and the distance from urban land variable to predict phragmites cover. The assumption of spatial randomness of the residuals was checked visually through a semivariogram.
 
-***Figure out how to make a table 
+\*\*\*Figure out how to make a table
+
 ```{r, include=FALSE}
 # making bummeral data from the "t"/ "f" phragmites 
 #not sure if we are using gam 2 or 3??? 
@@ -528,11 +507,11 @@ ggplot(data = variogram_z,
 AIC(gam.2, gam.3)
 ```
 
-Still need to add code for testing for nutrient interactions, wondering whether this should be at the top (like before the residuals start so we can say why we didnt do nitrogen and phosphorous) or bottom. 
+Still need to add code for testing for nutrient interactions, wondering whether this should be at the top (like before the residuals start so we can say why we didnt do nitrogen and phosphorous) or bottom.
 
-"Firstly, multicollinearity of the nutrient variables was tested with a correlation plot (Fig 5). The ggstatsplot package plots the linear relationship, along with univariate histograms of each variable and the calculated Pearson’s R value. Pearson’s R provides an index of the direction and degree of the relationship from -1 to + 1, where 0 indicates no linear correlation and 1 indicates perfect linear correlation (Adler & Parmryd, 2010). " 
+"Firstly, multicollinearity of the nutrient variables was tested with a correlation plot (Fig 5). The ggstatsplot package plots the linear relationship, along with univariate histograms of each variable and the calculated Pearson’s R value. Pearson’s R provides an index of the direction and degree of the relationship from -1 to + 1, where 0 indicates no linear correlation and 1 indicates perfect linear correlation (Adler & Parmryd, 2010). "
 
-Also couldnt find where the Q-Q model testing is 
+Also couldnt find where the Q-Q model testing is
 
 # Analysis
 
