@@ -93,6 +93,34 @@ December 19th, 2026
 \setcounter{page}{1}
 
 
+```{r load-packages, include=FALSE}
+# devtools::install_github('wpinvestigative/arcos') # Install if needed, but this needs to be done only once
+library(plotly)
+library(spatstat)
+library(spdep)
+library(tidyverse)
+library(terra)
+library(sf)
+library(isdas)
+library(ggplot2)
+library(tidyterra)
+```
+
+
+```{r upload-files, include=FALSE}
+landcover_ont <- rast("C:/Users/2005c/OneDrive/Documents/Env 4GA3 (spatial stats)/Applied-Spatial-Statistics-hailey/Group_project_2_updated/GLB_landcover_lake_ontario.tif")
+
+landcover_eri <- rast("C:/Users/2005c/OneDrive/Documents/Env 4GA3 (spatial stats)/Applied-Spatial-Statistics-hailey/Group_project_2_updated/GlB_landcover_lake_erie.tif")
+
+landcover <- rast("C:/Users/2005c/OneDrive/Documents/Env 4GA3 (spatial stats)/Applied-Spatial-Statistics-hailey/Group project-1/GLB_landcover_complete_v4.tif")
+
+landcover.csv <- read.csv("C:/Users/2005c/OneDrive/Documents/Env 4GA3 (spatial stats)/Applied-Spatial-Statistics-hailey/Hailey_group/GLB_landcover_field_data.csv")
+
+all_points <- st_read("C:/Users/2005c/OneDrive/Documents/Env 4GA3 (spatial stats)/Applied-Spatial-Statistics-hailey/Hailey_group/GLB_landcover_field_points") 
+
+nutrients <- read_csv("C:/Users/2005c/OneDrive/Documents/Env 4GA3 (spatial stats)/Applied-Spatial-Statistics-hailey/Hailey_group/nutrient_data_2007-2011.csv")
+```
+
 # Introduction
 
 hjk
