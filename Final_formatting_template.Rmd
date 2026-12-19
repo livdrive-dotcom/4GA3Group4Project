@@ -143,6 +143,13 @@ hk
 
 ## Nutrient Interpolation
 
+Nutrient concentrations were obtained from the Great Lakes Integrated Nutrient Dataset (2000-2019). This dataset contains phosphorus and nitrogen concentrations (mg/L) standardized from water quality observations compiled from multiple Canadian and American sources. These observations were then filtered in Excel to isolate measurements within the temporal coverage of the Great Lakes land cover dataset (2007-2011). 
+
+Phosphorus and nitrogen measurements were further filtered into individual datasets using the identification variable (As) to separate the phosphorus (P) and nitrogen (N) concentrations. Water pixels were reclassified as NoData to create a land-only raster mask, assigning the remaining pixels a value of 1. This raster was converted to dissolved polygons, then to a spatial features object, and combined into a single geometry. This was then used to create a spatial window to define the spatial boundary for the IDW interpolation. 
+
+Sampling locations were converted into spatial point features using their longitude and latitude coordinates and were then transformed to the coordinate reference system of the Lake Ontario land cover raster (WGS 84 to WGS 84/UTM Zone 17N). Land cover values were extracted at each sampling location to determine the number of observations coinciding with water pixels (class 13). The projected coordinates were used to convert sampling locations into planar point patterns, with measured nutrient concentrations (mg/L) assigned as point marks. The idw() function was used to generate separate inverse distance weighting (IDW) interpolations with a power (γ) of 1 selected for both interpolations, giving greater weight to nearer locations. 
+
+
 ```{r Phosphorus IDW Interpolation, include=FALSE}
 #filter phosphorus sampling points
 phosphorus <- nutrients %>% 
