@@ -1,0 +1,132 @@
+---
+output:
+  pdf_document:
+    latex_engine: xelatex
+    number_sections: true
+    toc: false
+    fig_caption: true
+
+fontsize: 11pt
+geometry: margin=1in
+linestretch: 1.5
+
+header-includes:
+  - \usepackage{fontspec}
+  - \setmainfont{Times}
+  - \usepackage{xcolor}
+  - \definecolor{black}{RGB}{0,0,0}
+  - \usepackage{titlesec}
+  - \titleformat{\section}{\Large\bfseries\color{black}}{\thesection.}{0.6em}{}
+  - \titleformat{\subsection}{\large\bfseries\color{black}}{\thesubsection}{0.6em}{}
+  - \titleformat{\subsubsection}{\normalsize\bfseries\color{black}}{\thesubsubsection}{0.6em}{}
+  - \usepackage{fancyhdr}
+  - \pagestyle{fancy}
+  - \fancyhf{}
+  - \fancyhead[L]{4GA3 Final Project}
+  - \fancyhead[R]{Invasive Species Analysis}
+  - \fancyfoot[R]{\thepage}
+  - \renewcommand{\headrulewidth}{0.4pt}
+  - \renewcommand{\footrulewidth}{0pt}
+  - \usepackage{setspace}
+  - \usepackage{graphicx}
+  - \usepackage{booktabs}
+  - \usepackage{float}
+  - \usepackage{hyperref}
+  - \hypersetup{colorlinks=true,linkcolor=black,urlcolor=black,citecolor=black}
+---
+
+\begin{titlepage}
+\thispagestyle{empty}
+
+\begin{center}
+
+\vspace*{1.5cm}
+
+{\large\textbf{McMaster University}}\\[0.3cm]
+
+\textcolor{black}{\rule{\textwidth}{1.5pt}}\\[1cm]
+
+{\Huge\bfseries\color{black} FINAL PROJECT REPORT}\\[0.6cm]
+
+{\Large Influence of Urbanization on the Distribution of Invasive \textit{Phragmites australis} Throughout the Coastal Wetlands of the Great Lakes}\\[0.4cm]
+
+{\normalsize Urban Buffering Analysis and Nutrient Interpolation}\\[0.8cm]
+
+\textcolor{black}{\rule{\textwidth}{1.5pt}}
+
+\vspace{1.5cm}
+
+{\large\textbf{Prepared by}}\\[0.6cm]
+
+\begin{tabular}{cc}
+Maysa Hasan (400547858) & Hailey Hickman (400499416) \\[0.4cm]
+Ava De Maio (400569938) & Lara McClelland (400460848) \\[0.4cm]
+Aubrey Noriega (400515576) & Arya Raol (400515438)) \\[0.4cm]
+Olivia Redford (400471080) & Roxy Tremblay (400532219)
+\end{tabular}
+
+\vspace{1.5cm}
+
+{\large\textbf{Course Information}}\\[0.4cm]
+
+ENVSOCTY 4GA3: Applied Spatial Statistics\\
+Antonio Paez\\
+December 19th, 2026
+
+\vfill
+
+\end{center}
+\end{titlepage}
+
+\newpage
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+\begin{center}
+{\Large\bfseries\color{black} TABLE OF CONTENTS}
+\end{center}
+
+\tableofcontents
+
+\newpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+
+# Introduction
+
+hjk
+
+# Background
+
+hk
+
+# Data Processing and Methods
+
+## Nutrient Interpolation
+
+hjkhjk
+
+## Urban Buffering
+
+hjkbk
+
+## Regression Analysis
+
+hkhk
+
+# Analysis
+
+hjkh
+
+# Conclusions and Recommendations
+
+hjkhk
+
+# References
+
+jljl
+
+# Appendix
+
+hjlhl
