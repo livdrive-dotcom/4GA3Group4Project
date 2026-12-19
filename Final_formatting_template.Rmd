@@ -108,20 +108,30 @@ library(tidyterra)
 
 
 ```{r upload-files, include=FALSE}
-#plan to change this at the end to include the github files! 
+#open landcover geotiff for lake ontario
+url_ont <- "https://raw.githubusercontent.com/livdrive-dotcom/4GA3Group4Project/main/data/GLB_landcover_lake_ontario.tif"
+landcover_ont <- rast(url_ont)
 
-landcover_ont <- rast("C:/Users/2005c/OneDrive/Documents/Env 4GA3 (spatial stats)/Applied-Spatial-Statistics-hailey/Group_project_2_updated/GLB_landcover_lake_ontario.tif")
-landcover_ont <- rast(file.choose())
+#open landcover field data points csv file
+landcover.csv <- read_csv("https://raw.githubusercontent.com/livdrive-dotcom/4GA3Group4Project/refs/heads/main/data/GLB_landcover_field_data.csv")
 
-#maybe just include an image of this as it is so large!
-landcover <- rast("C:/Users/2005c/OneDrive/Documents/Env 4GA3 (spatial stats)/Applied-Spatial-Statistics-hailey/Group project-1/GLB_landcover_complete_v4.tif")
+#open GLB landcover field points shapefile
+zip_url <- "https://raw.githubusercontent.com/livdrive-dotcom/4GA3Group4Project/main/data/GLB_landcover_field_points.zip"
+download.file(
+  zip_url,
+  destfile = "my_file.zip",
+  mode = "wb"
+)
+unzip(
+  "GLB_landcover_field_points.zip",
+  exdir = "field_points"
+)
+list.files("field_points", recursive = TRUE)
+all_points <- st_read("GLB_landcover_field_points")
 
-#do we need this?
-landcover.csv <- read.csv("C:/Users/2005c/OneDrive/Documents/Env 4GA3 (spatial stats)/Applied-Spatial-Statistics-hailey/Hailey_group/GLB_landcover_field_data.csv")
+#open nutrient data file
+nutrients <- read_csv("https://raw.githubusercontent.com/livdrive-dotcom/4GA3Group4Project/refs/heads/main/data/nutrient_data_2007-2011.csv")
 
-all_points <- st_read("C:/Users/2005c/OneDrive/Documents/Env 4GA3 (spatial stats)/Applied-Spatial-Statistics-hailey/Hailey_group/GLB_landcover_field_points") 
-
-nutrients <- read_csv("C:/Users/2005c/OneDrive/Documents/Env 4GA3 (spatial stats)/Applied-Spatial-Statistics-hailey/Hailey_group/nutrient_data_2007-2011.csv")
 ```
 
 # Introduction
