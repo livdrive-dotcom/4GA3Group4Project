@@ -105,7 +105,81 @@ hk
 
 ## Nutrient Interpolation
 
-hjkhjk
+```{r Phosphorus IDW Interpolation}
+#filter phosphorus data points
+phosphorus <- nutrients %>%
+  filter(As == "P")
+
+land <- ifel(landcover.tif == 13, NA, 1)
+land.polygons <- as.polygons(land, dissolve = TRUE, na.rm = TRUE)
+
+land.sf <- st_as_sf(land.polygons)
+a.owin <- as.owin(st_union(land.sf))
+
+#phosphorus idw surface
+phosphorus.sf <- st_as_sf(
+  phosphorus,
+  coords = c("Longitude", "Latitude"),
+  crs = 4326)
+
+phosphorus.sf <- st_transform(phosphorus.sf, crs(landcover.tif))
+
+phosphorus.landcover <- terra::extract(
+  landcover.tif,
+  terra::vect(phosphorus.sf))
+
+table(phosphorus.landcover[,2], useNA = "ifany") 
+sum(phosphorus.landcover[,2] == 13, na.rm = TRUE)
+
+table(phosphorus.landcover[,2], useNA = "ifany")
+
+phosphorus.coords <- st_coordinates(phosphorus.sf)
+
+phosphorus.ppp <- spatstat.geom::ppp(
+  x = phosphorus.coords[, 1],
+  y = phosphorus.coords[, 2],
+  window = a.owin,
+  marks = phosphorus.sf$Value)
+
+phosphorus.idw <- spatstat.explore::idw(phosphorus.ppp, power = 1)
+plot(phosphorus.idw)
+```
+```{r Nitrogen IDW Interpolation}
+#filter phosphorus data points
+nitrogen <- nutrients %>%
+  filter(As == "N")
+
+land <- ifel(landcover.tif == 13, NA, 1)
+land.polygons <- as.polygons(land, dissolve = TRUE, na.rm = TRUE)
+
+land.sf <- st_as_sf(land.polygons)
+a.owin <- as.owin(st_union(land.sf))
+
+nitrogen.sf <- st_as_sf(
+  nitrogen,
+  coords = c("Longitude", "Latitude"),
+  crs = 4326)
+
+nitrogen.sf <- st_transform(nitrogen.sf, crs(landcover.tif))
+
+nitrogen.landcover <- terra::extract(
+  landcover.tif,
+  terra::vect(nitrogen.sf))
+
+table(nitrogen.landcover[,2], useNA = "ifany") 
+sum(nitrogen.landcover[,2] == 13, na.rm = TRUE) 
+
+nitrogen.coords <- st_coordinates(nitrogen.sf)
+
+nitrogen.ppp <- spatstat.geom::ppp(
+  x = nitrogen.coords[, 1],
+  y = nitrogen.coords[, 2],
+  window = a.owin,
+  marks = nitrogen$Value)
+
+nitrogen.idw <- spatstat.explore::idw(nitrogen.ppp, power = 1)
+plot(nitrogen.idw)
+```
 
 ## Urban Buffering
 
