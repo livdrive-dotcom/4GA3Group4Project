@@ -380,10 +380,37 @@ ggplot()+
   ) 
 ggsave("phragmites_mapped.png")
 ```
+Firstly, multicollinearity of the nutrient variables was tested with a correlation plot (Fig 5). The ggstatsplot package plots the linear relationship, along with univariate histograms of each variable and the calculated Pearson’s R value. Pearson’s R provides an index of the direction and degree of the relationship from -1 to + 1, where 0 indicates no linear correlation and 1 indicates perfect linear correlation (Adler & Parmryd, 2010).
+
+```{r}
+# correlation test 
+
+library(ggstatsplot)
+
+nutrient_df <- dist_urban %>%
+  st_drop_geometry()  %>%
+mutate(nitrogen_pred = as.numeric(nitrogen_pred),
+       phosphorus_pred = as.numeric(phosphorus_pred)
+       )  %>%
+  filter(!is.na(nitrogen_pred), !is.na(phosphorus_pred))
+
+plot <- ggstatsplot::ggscatterstats(
+  data = nutrient_df,
+  x = nitrogen_pred, 
+ y = phosphorus_pred,
+  results.subtitle = FALSE,
+bf.message = FALSE,
+marginal = TRUE,
+subtitle = "Pearson's r = 0.95, p < 0.001",
+  xlab = "Nitrogen", 
+ylab = "Phosphorus")
+plot
+ggsave("multicollin.png")
+```
 
 ## Regression Analysis
 
-A linear model (lm) was run to determine effects of nitrogen stores and distance from urban areas on phragmites percent cover (Table 1). An exploratory scatterplot revealed right-skewedness in the distance variable; thus it was log transformed (Fig \###). The assumption of spatial randomness of the residuals was checked visually through a semivariogram.
+A linear model (lm) was fitted to determine effects of nitrogen stores and distance from urban areas on phragmites percent cover (Table 1). An exploratory scatterplot revealed right-skewedness in the distance variable; thus it was log transformed (Fig \###). The assumption of spatial randomness of the residuals was checked visually through a semivariogram.
 
 ```{r scatterplot, echo=FALSE, fig.cap={"\\label{fig:scatterplot_dist} Changes in phragmites cover and nitrogen with distance from urban land. The distance variable was log-transformed to account for right-skewness. The underlying shape of the relationship is obscured by the data. Most of the phragmites observations are 0 % (n = 247), with relatively few above 0 % (n = 31)."}}
 #scatterplot showing the phragmites data and how far it is from the nearest urban landcover, along with its nitrogen conc
@@ -436,9 +463,9 @@ ggplot(data = variogram_z,
   ylab("Semivariance")
 ```
 
-Another model we tested was a generalized linear model (GLM), a quasibinomial regression with a logit link function (Table 2). This model is particularly suitable for percentage data that is bounded to 1% and 100%, like the phragmites percent cover. The logit link function calculates the log-odds of phragmites cover relative to its absence. A pseudo r\^2 was derived from the deviance: 1 - (D / D0) (OARC, 2011). The assumption of spatial randomness of the residuals was checked visually through a semivariogram.
+Another model that we tested was a generalized linear model (GLM), a quasibinomial regression with a logit link function (Table 2). This model is particularly suitable for percentage data that is bounded to 1% and 100%, like the phragmites percent cover (Gallardo & Gómez–Déniz, 2019). The logit link function calculates the log-odds of phragmites cover relative to its absence. A pseudo r\^2 was derived from the deviance: 1 - (D / D0) (OARC, 2011). The assumption of spatial randomness of the residuals was checked visually through a semivariogram.
 
-There are two models using the glm format in the code, this was the first. Im not sure whether to include this or the next one. \*\*\*\*\*\*Also must figure out how to make this into a table! and if it includes the pseudo r\^2 or not!
+ \*\*\*\*\*\*Also must figure out how to make this into a table! and if it includes the pseudo r\^2 or not!
 
 ```{r glm, echo=FALSE}
 #glm regression model using logit
@@ -478,9 +505,6 @@ Finally, spatial variation in phragmites cover was investigated with a generaliz
 
 ```{r, include=FALSE}
 # making bummeral data from the "t"/ "f" phragmites 
-#not sure if we are using gam 2 or 3??? 
-gam.2 <- mgcv::gam(phrag_covr ~ s(longitude,latitude), data = dist_urban)
-summary(gam.2)
 
 gam.3 <- mgcv::gam(phrag_covr ~ s(longitude,latitude) + s(log1p(cover)), data = dist_urban)
 summary(gam.3)
@@ -524,7 +548,9 @@ Also couldnt find where the Q-Q model testing is
 
 Fig 1: Figure 1 illustrates the spatial distribution of Phragmites presence and absence across the study area. The mapped sampling locations provide an overview of the geographic distribution of the species and allow potential spatial patterns to be identified. The distribution of Phragmites occurrences reflect differences in environmental conditions, land use, and habitat suitability across the region. In particular, the relationship between Phragmites occurrence and urbanized landscapes is of interest, as urban development may contribute to habitat disturbance and nutrient enrichment, potentially creating favourable conditions for species establishment. Figure 1 shows 89% (n = 247) of observations have 0% cover of Phragmites, with 31 observations being reported as present within the study area. Visually, there appears to be a weak relationship between phragmites and urbanization; observations of both types exist in varying locations irrespective of distance from an urban centre. However, the presence and absence map alone cannot establish whether urbanization influences Phragmites distribution, requiring further investigation through regression and spatial analysis. 
 
-Fig 2: Figure 2 examines the relationship between distance from urban land, Phragmites cover, and predicted nitrogen concentrations. The figure allows for the visual assessment of whether Phragmites abundance changes with increasing distance from urbanized areas and whether nitrogen availability may influence this relationship. Nitrogen concentrations are represented through the colour gradient, allowing potential associations between nutrient availability and Phragmites cover to be examined. The relationship is particularly relevant because urban environments may contribute to nutrient enrichment through runoff and other forms of environmental disturbance. Cover rises slightly with distance from urban land at typical nitrogen levels (roughly 0.6). Additionally, there are only two observations with lower levels of predicted nitrogen that have greater than 50% cover. This may suggest that there is a significant relationship between phragmites occurrence, and nitrogen levels, and that urban land cover is not an accurate predictor of phragmites presence. However, the visual distribution of observations does not establish a statistically significant relationship, making regression analysis necessary to evaluate these patterns.
+Fig 2: Initially, both nitrogen and phosphorus were going to be used in correlation to the invasive Phragmites australis in relation to major urban centres. To determine the linear correlation, we looked at the Pearson’s correlation coeffeficient (r) which showed a high correlation (Pearson’s r = 0.95, p-value < 0.05). If both nutrients had been used, the p-value would’ve been significantly higher. Therefore, only nitrogen was used for the analysis. 
+
+Fig 3: Figure 3 examines the relationship between distance from urban land, Phragmites cover, and predicted nitrogen concentrations. The figure allows for the visual assessment of whether Phragmites abundance changes with increasing distance from urbanized areas and whether nitrogen availability may influence this relationship. Nitrogen concentrations are represented through the colour gradient, allowing potential associations between nutrient availability and Phragmites cover to be examined. The relationship is particularly relevant because urban environments may contribute to nutrient enrichment through runoff and other forms of environmental disturbance. Cover rises slightly with distance from urban land at typical nitrogen levels (roughly 0.6). Additionally, there are only two observations with lower levels of predicted nitrogen that have greater than 50% cover. This may suggest that there is a significant relationship between phragmites occurrence, and nitrogen levels, and that urban land cover is not an accurate predictor of phragmites presence. However, the visual distribution of observations does not establish a statistically significant relationship, making regression analysis necessary to evaluate these patterns.
 
 Table 1: The initial linear regression model (Table 1) identified a statistically significant interaction between distance from urban land and predicted nitrogen concentrations (p = 0.0379). This suggests that the relationship between urban proximity and Phragmites cover may vary depending on nitrogen availability. However, neither distance from urban land (p = 0.0986) nor nitrogen concentration (p = 0.2313) demonstrated a statistically significant independent relationship with Phragmites cover. Furthermore, the model had a relatively low explanatory power, with an R² of 0.0389, indicating that only approximately 3.9% of the variation in Phragmites cover was explained. Although the significant interaction initially suggests that urban proximity and nutrient availability may jointly influence Phragmites abundance, the limited information indicates that other environmental factors likely contribute substantially to its distribution. This is also made evident analyzing the residuals of the model. The residual standard error is 19.94 on 274 degrees of freedom, meaning the model is not a strong predictor of phragmites occurrence. The median residual is -4.2, the model significantly underpredicts the effect of urbanization on phragmites presence for over half of the observations. Going forward, it might be more informative to use different parameters to predict phragmites occurrence around Lake Ontario. 
 
@@ -533,8 +559,6 @@ Table 2: To further investigate this relationship, we developed a quasibinomial 
 Fig 4 & Fig 5: Spatial patterns were further investigated using a semivariogram of the linear regression residuals. The relatively pure nugget effect observed suggests that there was little detectable spatial autocorrelation remaining in the residuals at the spatial scales examined. This indicates that the regression residuals did not exhibit a strong pattern of similarity between geographically neighbouring observations. However, the absence of detectable spatial autocorrelation does not necessarily indicate that spatial environmental processes are unimportant in determining Phragmites distribution. Rather, spatial relationships may occur at scales or through environmental variables that were not captured by the regression model. 
 
 Table 3: To investigate this possibility further, we developed a generalized additive model (GAM) (Table 3), incorporating coordinates and distance from urban land. The spatial smooth term representing longitude and latitude was statistically significant (p = 0.0191), suggesting that Phragmites cover varied across geographic locations. In contrast, the smooth term for distance from urban land was marginally non-significant (p = 0.0512). This suggests that the variation may be more strongly associated with Phragmites cover than distance from urban land alone. However, the model explained only 8.14% of the deviance, indicating that most variation remained unexplained. The significant spatial relationship is interesting because the coordinates may act as proxies for unmeasured environmental conditions rather than directly influencing Phragmites distribution. For example, differences in soil moisture, proximity to water, hydrological conditions, or habitat characteristics could contribute to the observed geographic patterns. Sampling bias may also influence these results if observations are unevenly distributed across the study area. Therefore, the spatial relationship should not automatically be interpreted as evidence of an underlying ecological process without considering these potential influences. 
-
-Fig 6: Initially, both nitrogen and phosphorus were going to be used in correlation to the invasive Phragmites australis in relation to major urban centres. To understand the linear correlation, we looked at the Pearson’s correlation coeffeficient (r) which showed a high correlation (Pearson’s r = 0.95, p-value < 0.05). If both nutrients had been used, the p-value would’ve been significantly higher. Therefore, only nitrogen was used for the analysis. 
 
 Overall, the results suggest that the relationship between urbanization and Phragmites distribution is more complex than initially anticipated. Although the initial linear regression identified a significant interaction between urban proximity and nitrogen, this relationship was not supported by the quasibinomial model. Additionally, the GAM identified significant spatial variation but provided only limited evidence of a relationship with urban proximity. The consistently low explanatory power across the models suggests that urbanization and nitrogen availability alone are insufficient to explain Phragmites distribution and abundance. Other environmental factors, including hydrology, soil conditions, nutrient availability, and habitat disturbance, may play important roles in determining its distribution. Therefore, while urbanization may contribute to environmental conditions that favour Phragmites establishment, the findings do not provide strong or consistent statistical evidence of a direct relationship between urban proximity and Phragmites cover. 
 
