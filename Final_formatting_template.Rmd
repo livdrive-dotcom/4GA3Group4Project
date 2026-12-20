@@ -391,6 +391,54 @@ ggplot()+
   ) 
 ggsave("phragmites_mapped.png")
 ```
+```{r nitrogen}
+#filter nitrogen data points
+nitrogen <- nutrients %>%
+  filter(As == "N")
+
+
+nitrogen_sf <- nitrogen %>% st_as_sf (coords = c("Longitude", "Latitude"), crs = 4326) %>%
+  st_transform(nitrogen, crs = st_crs(dist_urban) )
+
+```
+
+
+```{r}
+# interpolate nitrogen using idw with phragmites.sf as target spatial locations
+
+nitrogen_idw <- gstat::idw(
+  Value ~ 1,
+  locations = nitrogen_sf,
+  newdata = dist_urban,
+  idp = 1
+)
+# add estimates to the phragmites.sf
+dist_urban$nitrogen_pred <-nitrogen_idw$var1.pred
+```
+```{r phosphorous}
+#filter phosphorous data points
+phosphorus <- nutrients %>%
+  filter(As == "P")
+
+
+phosphorus_sf <- phosphorus %>% st_as_sf (coords = c("Longitude", "Latitude"), crs = 4326) %>%
+  st_transform(phosphorus, crs = st_crs(dist_urban) )
+
+```
+
+
+```{r}
+# interpolate phosphorous using idw with phragmites.sf as target spatial locations
+
+phosforous_idw <- gstat::idw(
+  Value ~ 1,
+  locations = phosphorus_sf,
+  newdata = dist_urban,
+  idp = 1
+)
+# add estimates to the phragmites.sf
+dist_urban$phosphorus_pred <-phosforous_idw$var1.pred
+```
 Firstly, multicollinearity of the nutrient variables was tested with a correlation plot (Fig 5). The ggstatsplot package plots the linear relationship, along with univariate histograms of each variable and the calculated Pearson’s R value. Pearson’s R provides an index of the direction and degree of the relationship from -1 to + 1, where 0 indicates no linear correlation and 1 indicates perfect linear correlation (Adler & Parmryd, 2010).
 
 ```{r}
