@@ -565,7 +565,7 @@ Overall, the results suggest that the relationship between urbanization and Phra
 
 # Conclusions and Recommendations
 
-hjkhk
+Based on our analysis, we cannot claim that proximity to urban land cover is an accurate predictor of Phragmites australis presence in the Great Lakes Basin. Our first linear regression model expressed a significant relationship between distance from urban centres and nitrogen levels. However the R2 value is 0.039 indicating low explanatory power. The quasibinomial linear regression echoes similar results. This model did not report a significant relationship between distance and nitrogen levels. Upon investigation of the residuals of both models, it becomes evident that they do not accurately fit the data. Going forward it would be beneficial to  analyze the effects of other landscape characteristics to incorporate other parameters into our models as our models carry very little explanatory weight. Nominally, it's suggested that nitrogen is an important factor, but the nutrient’s interactions with other parameters might be of greater interest to conservation planners and ecologists. We recommend that further research needs to be done - at multiple scales and with relation to a greater number of parameters, in order to determine how urbanization affects the distribution of Phragmites australis. 
 
 # References
 
