@@ -372,18 +372,20 @@ dist_urban <- terra::extract (dist_rast_ont, all_points, bind = TRUE) |>
 
 ```{r echo=FALSE, fig.cap={"\\label{fig:dist-ont-plot} Presence (red, n = 247)) and absence (white, n = 31) of phragmites (n = 278), relative to distance from the nearest urban land, in the Lake Ontario region"}}
 # mapping presence & absence of phragmites
+install.packages("tidyterra")
+library(tidyterra)
 ggplot()+
   geom_spatraster (data = dist_rast_ont) +
-  scale_fill_viridis_c(name = "Distance") +
+  scale_fill_viridis_c(name = "Distance (meters)") +
   geom_sf(
     data = dist_urban,
-    aes(colour = phrag_pres),
+    aes(colour = factor(phrag_pres)),
     size = 1.5
   ) + 
   scale_color_manual(
     name = "Phragmites",
-    values = c("f"= "white", "t" = "red"),
-    labels = c("f" = "Absent", "t"= "Present")
+    values = c("0"= "white", "1" = "red"),
+    labels = c("0" = "Absent", "1"= "Present")
   )+
   theme_minimal(
   ) 
