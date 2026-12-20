@@ -101,6 +101,7 @@ library(sf)
 library(isdas)
 library(ggplot2)
 library(tidyterra)
+library(ggstatsplot)
 ```
 
 ```{r upload-files, include=FALSE}
@@ -203,7 +204,6 @@ phosphorus.ppp <- spatstat.geom::ppp(
 
 ```{r, echo=FALSE}
 #IDW interpolation surface 
-#first one that only olivia can load 
 phosphorus.idw <- spatstat.explore::idw(phosphorus.ppp, power = 1)
 plot(phosphorus.idw, main = "Phosphorus IDW Interpolation (mg/L)")
 ```
@@ -251,7 +251,6 @@ nitrogen.ppp <- spatstat.geom::ppp(
 ```
 
 ```{r echo=FALSE}
-#second one that only olivia can load 
 #IDW interpolation
 nitrogen.idw <- spatstat.explore::idw(nitrogen.ppp, power = 1)
 plot(nitrogen.idw, main = "Nitrogen IDW Interpolation (mg/L)")
@@ -262,36 +261,6 @@ plot(nitrogen.idw, main = "Nitrogen IDW Interpolation (mg/L)")
 Houlahan & Findlay (2004) found that the distance away from urban areas impacted the nitrogen and phosphorus levels, with impacts being seen at 2250 meters and 4000 meters away. To see if urban areas also showed an impact, we planned on making a buffer around urban areas and comparing that to phragmites points. Both of these datasets were obtained from the Baseline Wetland Type and Landcover Map of the Great Lake Basin (2010) from the NASA Earth Data website. This dataset included multiple types of data including multiple cloud optimized GeoTIFF files that contains the land cover classifications for each individual Great Lake as well as the basin as a whole, and a field data shapefile. We obtained the phragmites data by filtering the field data by phragmites presence and cover.
 
 The landcover geoTIFF file was made up of 23 land classification types, and their names were appended to the dataset.
-
-```{r appending-lc-name, include=FALSE}
-
-#name landcover types
-levels(landcover) <- data.frame(id = 1:22, 
-                                    landcover = c(
-                                      "Urban",
-                                      "Suburban",
-                                      "Urban Grass",
-                                      "Urban Road",
-                                      "Agriculture",
-                                      "Fallow Field",
-                                      "Orchard",
-                                      "Forest",
-                                      "Pine Plantation",
-                                      "Shrub",
-                                      "Barren",
-                                      "water",
-                                      "Aquatic Bed",
-                                      "Wetland",
-                                      "Schoenoplectus",
-                                      "Typha",
-                                      "Phragmites",
-                                      "Open Peatland",
-                                      "Shrub Peatland",
-                                      "Treed Peatland",
-                                      "Wetland Shrub",
-                                      "Forested Wetland"
-                                    ))
-```
 
 
 ![Landcover Classification of the Great Lake Basin, 2010](landcover screenshot.png)
@@ -372,8 +341,7 @@ dist_urban <- terra::extract (dist_rast_ont, all_points, bind = TRUE) |>
 
 ```{r echo=FALSE, fig.cap={"\\label{fig:dist-ont-plot} Presence (red, n = 247)) and absence (white, n = 31) of phragmites (n = 278), relative to distance from the nearest urban land, in the Lake Ontario region"}}
 # mapping presence & absence of phragmites
-install.packages("tidyterra")
-library(tidyterra)
+
 ggplot()+
   geom_spatraster (data = dist_rast_ont) +
   scale_fill_viridis_c(name = "Distance (meters)") +
@@ -391,6 +359,8 @@ ggplot()+
   ) 
 ggsave("phragmites_mapped.png")
 ```
+
+
 ```{r nitrogen}
 #filter nitrogen data points
 nitrogen <- nutrients %>%
@@ -415,6 +385,9 @@ nitrogen_idw <- gstat::idw(
 # add estimates to the phragmites.sf
 dist_urban$nitrogen_pred <-nitrogen_idw$var1.pred
 ```
+
+
+
 ```{r phosphorous}
 #filter phosphorous data points
 phosphorus <- nutrients %>%
@@ -443,8 +416,6 @@ Firstly, multicollinearity of the nutrient variables was tested with a correlati
 
 ```{r}
 # correlation test 
-
-library(ggstatsplot)
 
 nutrient_df <- dist_urban %>%
   st_drop_geometry()  %>%
